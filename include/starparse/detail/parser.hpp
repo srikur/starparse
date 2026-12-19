@@ -44,6 +44,7 @@ namespace StarParse::detail::Parser {
 
         explicit ArgAttributes(std::string_view argument, const size_t index, const bool separator_seen)
             : argv_index(index) {
+            // TODO: maybe not every @ arg should be considered resp file
             if (!separator_seen && argument.starts_with('@')) {
                 is_response_file = true;
                 name = argument.substr(1);
