@@ -1037,7 +1037,9 @@ namespace StarParse::detail::Parser {
             if (response_args) {
                 response_storage = std::move(*response_args);
                 const std::vector<std::string_view> response_views{response_storage.begin(), response_storage.end()};
-                attr_array = get_arg_attrs<T>(response_views, settings);
+                std::vector<ArgAttributes> resp_file_attr_array = get_arg_attrs<T>(response_views, settings);
+                attr_array.insert_range(it, resp_file_attr_array);
+                attr_array.erase(it);
             } else {
                 response_args.error().argv_index = it->argv_index;
                 state.errors.push_back(std::move(response_args.error()));
