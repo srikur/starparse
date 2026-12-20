@@ -226,10 +226,13 @@ namespace StarParse::inline annotations {
             }
         }
 
+        // clang-format off
         template<std::convertible_to<T>... Ts>
             requires(sizeof...(Ts) > 0 && !std::convertible_to<T, std::string_view>)
         explicit consteval Choices(Ts... ns)
-            : values_(std::define_static_array(std::array<T, sizeof...(Ts)>{T{ns}...}).data()), count_(sizeof...(ns)) {}
+            : values_(std::define_static_array(std::array<T, sizeof...(Ts)>{T{ns}...}).data()),
+              count_(sizeof...(ns)) {}
+        // clang-format on
     };
 
     template<typename... Ts>

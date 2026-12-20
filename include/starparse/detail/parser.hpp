@@ -1039,17 +1039,21 @@ namespace StarParse::detail::Parser {
             if (response_args) {
                 response_storage = std::move(*response_args);
                 const std::vector<std::string_view> response_views{response_storage.begin(), response_storage.end()};
-                std::vector<ArgAttributes> resp_file_attr_array = std::views::transform(response_views, [&](const std::string_view& response_line) {
-                    ArgAttributes a{};
-                    if (const auto equals = response_line.find('='); equals != std::string_view::npos) {
-                        a.value = response_line.substr(equals + 1);
-                        a.has_value = true;
-                        a.name = response_line.substr(0, equals);
-                        a.argv_index = it->argv_index;
-                        a.double_dashed = true; // treating as if regularly specified. not sure if this is the best way
-                    }
-                    return a;
-                }) | std::ranges::to<std::vector<ArgAttributes>>();
+                std::vector<ArgAttributes> resp_file_attr_array =
+                    std::views::transform(
+                        response_views,
+                        [&](const std::string_view& response_line) {
+                            ArgAttributes a{};
+                            if (const auto equals = response_line.find('='); equals != std::string_view::npos) {
+                                a.value = response_line.substr(equals + 1);
+                                a.has_value = true;
+                                a.name = response_line.substr(0, equals);
+                                a.argv_index = it->argv_index;
+                                a.double_dashed = true;  // not sure if this is the best way to force regular behavior
+                            }
+                            return a;
+                        }) |
+                    std::ranges::to<std::vector<ArgAttributes>>();
                 it = attr_array.erase(it);
                 attr_array.insert_range(it, resp_file_attr_array);
             } else {
