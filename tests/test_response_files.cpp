@@ -13,9 +13,9 @@ namespace {
 }  // namespace
 
 TEST_CASE("response files: non-resp file args are still considered") {
-    const auto args = parse_from<Args>({"first", "@" STARPARSE_TEST_DATA_DIR "/resp.txt", "-p=3"});
+    const auto args = parse_from<Args>({"first", "@" STARPARSE_TEST_DATA_DIR "/resp.txt", "-p=5"});
     REQUIRE(args);
+    CHECK(args->first == "first");
     CHECK(args->threads == 3);
     CHECK(args->procs == 5);
-    CHECK_FALSE(args->threads == 3);
 }
