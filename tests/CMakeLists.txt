@@ -36,8 +36,11 @@ add_executable(starparse_tests
         test_settings.cpp
         test_subcommand_assertions.cpp
         test_subcommands.cpp
-        test_validations.cpp)
+        test_validations.cpp
+        test_response_files.cpp)
 target_link_libraries(starparse_tests PRIVATE starparse::starparse doctest::doctest)
+target_compile_definitions(starparse_tests PRIVATE
+        STARPARSE_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
 # Warning flags depend on the command-line dialect the compiler speaks (GCC/Clang vs
 # MSVC/clang-cl), not on the vendor, so key off the frontend variant.
