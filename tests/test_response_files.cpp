@@ -34,5 +34,14 @@ TEST_CASE("response files: setting is honored") {
     REQUIRE_FALSE(args);
     REQUIRE(args.errors().size() == 1uz);
     CHECK(args.errors()[0].kind == ErrorKind::UNKNOWN_OPTION);
-    CHECK(args.error_message() == "Unknown option '" STARPARSE_TEST_DATA_DIR "/resp0.txt'");
+    CHECK(args.error_message() == "Unknown option '@" STARPARSE_TEST_DATA_DIR "/resp0.txt'");
+}
+
+TEST_CASE("response files: @@ serves as escape when enabled") {
+    const auto args =
+        parse_from<Args, {.allow_response_files = true}>({"first", "@@" STARPARSE_TEST_DATA_DIR "/resp0.txt", "-p=5"});
+    REQUIRE_FALSE(args);
+    REQUIRE(args.errors().size() == 1uz);
+    CHECK(args.errors()[0].kind == ErrorKind::UNKNOWN_OPTION);
+    CHECK(args.error_message() == "Unknown option '@" STARPARSE_TEST_DATA_DIR "/resp0.txt'");
 }
