@@ -45,14 +45,18 @@ namespace StarParse::detail::Parser {
 
         ArgAttributes() = default;
 
-        explicit ArgAttributes(std::string_view argument, const size_t index, const bool separator_seen)
+        explicit ArgAttributes(std::string_view argument, const size_t index, const bool separator_seen,
+                               const bool response_file_enabled)
             : argv_index(index) {
-            // TODO: maybe not every @ arg should be considered resp file
-            if (!separator_seen && argument.starts_with('@')) {
+            if (!separator_seen && response_file_enabled && argument.starts_with('@') && !argument.starts_with("@@")) {
                 is_response_file = true;
                 name = argument.substr(1);
                 return;
             }
+            if (!separator_seen && response_file_enabled && argument.starts_with("@@")) {
+                argument.remove_prefix(1);
+            }
+
             if (separator_seen || !argument.starts_with('-')) {
                 is_positional = true;
                 name = argument;
@@ -581,7 +585,7 @@ namespace StarParse::detail::Parser {
         static constexpr auto members =
             std::define_static_array(std::meta::nonstatic_data_members_of(^^T, std::meta::access_context::current()));
         for (; i < args.size(); ++i) {
-            ArgAttributes a{args[i], i + 1, separator_seen};
+            ArgAttributes a{args[i], i + 1, separator_seen, settings.allow_response_files};
             if (a.is_separator) {
                 separator_seen = true;
                 continue;
@@ -1061,7 +1065,7 @@ namespace StarParse::detail::Parser {
         std::vector<ArgAttributes> attr_array = get_arg_attrs<T>(args, settings);
         std::vector<ArgAttributes> final_attr_array;
         for (const ArgAttributes& attr : attr_array) {
-            if (attr.is_response_file) {
+            if (attr.is_response_file && settings.allow_response_files) {
                 std::expected<std::vector<ArgAttributes>, ParseError> response_args =
                     get_response_args(response_storage, attr);
                 response_args ? final_attr_array.append_range(*response_args)
