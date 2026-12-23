@@ -71,3 +71,5 @@ test.cpp
 
 .vs/
 .idea/
+test
+test.dSYM/

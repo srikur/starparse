@@ -480,10 +480,10 @@ namespace StarParse::detail::Utilities {
             f(s);
             return;
         }
-        auto pos{0uz};
-        while ((pos = s.find(separator)) != std::string_view::npos) {
-            f(s.substr(0, pos));
-            s.remove_prefix(pos + separator.size());
+        auto _{0uz};
+        while ((_ = s.find(separator)) != std::string_view::npos) {
+            f(s.substr(0, _));
+            s.remove_prefix(_ + separator.size());
         }
         f(s);
     }
@@ -905,6 +905,21 @@ namespace StarParse::detail::Utilities {
                     }
                 }
             }
+        }
+        return result;
+    }
+
+    namespace views {
+        inline constexpr auto flat_map = []<typename T>(T&& fn) {
+            return std::views::transform(std::forward<T>(fn)) | std::views::join;
+        };
+    }  // namespace views
+
+    template<typename... Ts>
+    constexpr auto split_variants(const std::vector<std::variant<Ts...>>& variants) {
+        std::tuple<std::vector<Ts>...> result;
+        for (const auto& variant : variants) {
+            std::visit([&]<typename T>(const T& value) { std::get<std::vector<T>>(result).push_back(value); }, variant);
         }
         return result;
     }

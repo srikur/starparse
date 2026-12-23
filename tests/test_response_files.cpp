@@ -20,7 +20,8 @@ TEST_CASE("response files: non-resp file args are still considered") {
     CHECK(args->procs == 5);
 }
 
-TEST_CASE("response files: test help and version") {
-    const auto args = parse_from<Args>({"@" STARPARSE_TEST_DATA_DIR "/resp.txt"});
+TEST_CASE("response files: multiple arg files at once") {
+    const auto args =
+        parse_from<Args>({"@" STARPARSE_TEST_DATA_DIR "/resp0.txt", "@" STARPARSE_TEST_DATA_DIR "/resp1.txt"});
     REQUIRE(args);
 }

@@ -27,6 +27,7 @@ namespace StarParse::detail::Parser {
     using namespace StarParse::detail::Utilities;
     using namespace StarParse::detail::Assertions;
     using DefaultValues = std::vector<std::optional<std::string>>;
+    using StrDoubleVec = std::vector<std::vector<std::string>>;
 
     struct ArgAttributes {
         size_t argv_index{};
@@ -188,7 +189,7 @@ namespace StarParse::detail::Parser {
         return count == 1 ? found : std::nullopt;
     }
 
-    // rewrites a.name to the full option spelling when a is an unambiguous abbreviation of exactly one long option
+    // rewrites a.name to the full option spelling when 'a' is an unambiguous abbreviation of exactly one long option
     template<typename T>
     void resolve_inferred_option(ArgAttributes& a, const Settings& settings) {
         if (!settings.infer_arguments || !a.double_dashed || a.is_help || a.is_version ||
@@ -201,7 +202,7 @@ namespace StarParse::detail::Parser {
         }
     }
 
-    // rewrites a.name to the full subcommand spelling when a is an unambiguous abbreviation of exactly one subcommand
+    // rewrites a.name to the full subcommand spelling when 'a' is an unambiguous abbreviation of exactly one subcommand
     template<typename T>
     void resolve_inferred_subcommand(ArgAttributes& a, const Settings& settings) {
         if (!settings.infer_subcommands || !a.is_positional || a.dashed || matches_subcommand_name<T>(a.name, settings))
@@ -457,7 +458,7 @@ namespace StarParse::detail::Parser {
        public:
         ParsedArgs(T out, DefaultValues defaults, const bool show_help, const bool show_version,
                    const std::string_view argv_name, std::vector<ParseError>& errors, std::vector<size_t> command_path,
-                   std::vector<std::string> response_args = {})
+                   StrDoubleVec response_args = {})
             : response_args_(std::move(response_args)),
               out_(std::move(out)),
               defaults_(std::move(defaults)),
@@ -539,7 +540,7 @@ namespace StarParse::detail::Parser {
 
        private:
         // Declared first so the text outlives parsed values and errors that reference it.
-        std::vector<std::string> response_args_;
+        StrDoubleVec response_args_;
         T out_{};
         DefaultValues defaults_{};
         bool show_help_{};
@@ -662,6 +663,32 @@ namespace StarParse::detail::Parser {
         auto index{0uz};
         get_arg_attrs_into<T>(args, settings, index, separator_seen, attr_array);
         return attr_array;
+    }
+
+    inline std::expected<std::vector<ArgAttributes>, ParseError> get_response_args(StrDoubleVec& response_storage,
+                                                                                   const ArgAttributes& attr) {
+        if (auto response_args = File::read_response_file(attr.name)) {
+            response_storage.push_back(std::move(*response_args));
+            const std::vector<std::string_view> response_views{response_storage.back().begin(),
+                                                               response_storage.back().end()};
+            return std::views::transform(
+                       response_views,
+                       [&](const std::string_view& response_line) {
+                           ArgAttributes a{};
+                           if (const auto equals = response_line.find('='); equals != std::string_view::npos) {
+                               a.value = response_line.substr(equals + 1);
+                               a.has_value = true;
+                               a.name = response_line.substr(0, equals);
+                               a.argv_index = attr.argv_index;
+                               a.double_dashed = true;  // not sure if this is the best way to force regular behavior
+                           }
+                           return a;
+                       }) |
+                   std::ranges::to<std::vector<ArgAttributes>>();
+        } else {
+            response_args.error().argv_index = attr.argv_index;
+            return std::unexpected(response_args.error());
+        }
     }
 
     // TODO: Include args in error strings + consolidate?
@@ -1030,40 +1057,21 @@ namespace StarParse::detail::Parser {
         auto defaults = capture_defaults<T>(initial);
         T out{std::move(initial)};
         ParseState state{};
-        std::vector<std::string> response_storage;
+        std::vector<std::vector<std::string>> response_storage;
         std::vector<ArgAttributes> attr_array = get_arg_attrs<T>(args, settings);
-        if (auto it =
-                std::ranges::find_if(attr_array, [](const ArgAttributes& attrs) { return attrs.is_response_file; });
-            it != attr_array.end()) {
-            auto response_args = File::read_response_file(it->name);
-            if (response_args) {
-                response_storage = std::move(*response_args);
-                const std::vector<std::string_view> response_views{response_storage.begin(), response_storage.end()};
-                std::vector<ArgAttributes> resp_file_attr_array =
-                    std::views::transform(
-                        response_views,
-                        [&](const std::string_view& response_line) {
-                            ArgAttributes a{};
-                            if (const auto equals = response_line.find('='); equals != std::string_view::npos) {
-                                a.value = response_line.substr(equals + 1);
-                                a.has_value = true;
-                                a.name = response_line.substr(0, equals);
-                                a.argv_index = it->argv_index;
-                                a.double_dashed = true;  // not sure if this is the best way to force regular behavior
-                            }
-                            return a;
-                        }) |
-                    std::ranges::to<std::vector<ArgAttributes>>();
-                it = attr_array.erase(it);
-                attr_array.insert_range(it, resp_file_attr_array);
+        std::vector<ArgAttributes> final_attr_array;
+        for (const ArgAttributes& attr : attr_array) {
+            if (attr.is_response_file) {
+                std::expected<std::vector<ArgAttributes>, ParseError> response_args =
+                    get_response_args(response_storage, attr);
+                response_args ? final_attr_array.append_range(*response_args)
+                              : state.errors.push_back(response_args.error());
             } else {
-                response_args.error().argv_index = it->argv_index;
-                state.errors.push_back(std::move(response_args.error()));
+                final_attr_array.push_back(attr);
             }
         }
-
         if (state.errors.empty())
-            parse_into<T, settings>(attr_array, out, state);
+            parse_into<T, settings>(final_attr_array, out, state);
         return ParsedArgs<T, settings>{
             std::move(out), std::move(defaults), state.help_requested,          state.version_requested,
             program_name,   state.errors,        std::move(state.command_path), std::move(response_storage),
