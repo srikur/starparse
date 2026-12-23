@@ -1061,7 +1061,7 @@ namespace StarParse::detail::Parser {
         std::vector<ArgAttributes> attr_array = get_arg_attrs<T>(args, settings);
         std::vector<ArgAttributes> final_attr_array;
         for (const ArgAttributes& attr : attr_array) {
-            if (attr.is_response_file) {
+            if (attr.is_response_file && settings.allow_response_files) {
                 std::expected<std::vector<ArgAttributes>, ParseError> response_args =
                     get_response_args(response_storage, attr);
                 response_args ? final_attr_array.append_range(*response_args)

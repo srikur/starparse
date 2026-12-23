@@ -12,6 +12,7 @@ namespace StarParse {
         bool print_help_default_values{true};
         bool infer_arguments{true};
         bool infer_subcommands{false};
+        bool allow_response_files{false};
         DuplicateOptionPolicy duplicate_option_policy{DuplicateOptionPolicy::LAST_WINS};
         unsigned char value_separator{','};
     };
