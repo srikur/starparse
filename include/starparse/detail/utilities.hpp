@@ -642,8 +642,8 @@ namespace StarParse::detail::Utilities {
                 return false;
             }
         } else if constexpr (max_length_annotation.has_value()) {
-            using A = [:std::meta::remove_cv(std::meta::type_of(*min_length_annotation)):];
-            constexpr MaxLength mx = std::meta::extract<A>(*min_length_annotation);
+            using A = [:std::meta::remove_cv(std::meta::type_of(*max_length_annotation)):];
+            constexpr MaxLength mx = std::meta::extract<A>(*max_length_annotation);
             const size_t value_length = std::string_view(value).size();
 
             if (numeric_less(mx.length_, value_length)) {
@@ -657,8 +657,8 @@ namespace StarParse::detail::Utilities {
                 return false;
             }
         } else if constexpr (range_length_annotation.has_value()) {
-            using A = [:std::meta::remove_cv(std::meta::type_of(*range_annotation)):];
-            constexpr Length range = std::meta::extract<A>(*range_annotation);
+            using A = [:std::meta::remove_cv(std::meta::type_of(*range_length_annotation)):];
+            constexpr Length range = std::meta::extract<A>(*range_length_annotation);
             const size_t value_length = std::string_view(value).size();
 
             if (numeric_less(value_length, range.min_) || numeric_less(range.max_, value_length)) {
