@@ -203,7 +203,7 @@ namespace StarParse::inline annotations {
                 if (!std::isfinite(max) || !std::isfinite(min))
                     throw std::invalid_argument("Both minimum and maximum must be finite values");
             }
-            if (std::cmp_less(max, min) || min == max)
+            if (max <= min)
                 throw std::invalid_argument("Minimum length must be strictly less than maximum length");
             if (min < std::numeric_limits<T>::lowest() || min > std::numeric_limits<T>::max())
                 throw std::out_of_range("Specified minimum length is not within the bounds of its integral type");

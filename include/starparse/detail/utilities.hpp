@@ -535,8 +535,11 @@ namespace StarParse::detail::Utilities {
 
     template<Numeric A, Numeric B>
     constexpr bool numeric_less(const A a, const B b) {
-        constexpr bool both_integral = std::is_integral_v<A> && std::is_integral_v<B>;
-        return both_integral ? std::cmp_less(a, b) : a < b;
+        if constexpr (std::is_integral_v<A> && std::is_integral_v<B>) {
+            return std::cmp_less(a, b);
+        } else {
+            return a < b;
+        }
     }
 
     template<std::meta::info Mem, typename M>
