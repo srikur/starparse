@@ -25,3 +25,11 @@ jobs:
 
       - name: Test
         run: ctest --test-dir build --output-on-failure
+
+      - name: Verify headers are self-contained
+        run: |
+          cmake -S . -B build-headers \
+            -DCMAKE_VERIFY_INTERFACE_HEADER_SETS=ON \
+            -DSTARPARSE_BUILD_TESTS=OFF \
+            -DSTARPARSE_BUILD_EXAMPLES=OFF
+          cmake --build build-headers --target all_verify_interface_header_sets -- -k
