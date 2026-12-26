@@ -984,8 +984,9 @@ namespace StarParse::detail::Parser {
                         .current_argument = std::optional{field_name},
                     });
                 }
-            } else if constexpr (is_array(member_type)) {
-                if (fields_set[index] < std::meta::tuple_size(member_type)) {
+            }
+            if constexpr (is_array(member_type)) {
+                if (fields_set[index] && fields_set[index] < std::meta::tuple_size(member_type)) {
                     constexpr auto field_name = name_of(m);
                     state.errors.push_back({
                         .kind = ErrorKind::MISSING_VALUE,
