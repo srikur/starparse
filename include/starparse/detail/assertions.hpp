@@ -537,8 +537,9 @@ namespace StarParse::detail::Assertions {
             template for (constexpr auto annotation_type : {^^Min, ^^Max}) {
                 if constexpr (constexpr auto annotation = specialization_of<annotation_type>(member)) {
                     using A = [:std::meta::remove_cv(std::meta::type_of(*annotation)):];
-                    const auto min = std::meta::extract<A>(*annotation);
-                    if (min < std::numeric_limits<ValueType>::lowest() || min > std::numeric_limits<ValueType>::max()) {
+                    const auto extract = std::meta::extract<A>(*annotation);
+                    if (extract.value < std::numeric_limits<ValueType>::lowest() ||
+                        extract.value > std::numeric_limits<ValueType>::max()) {
                         return false;
                     }
                 }
