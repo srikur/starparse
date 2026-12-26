@@ -975,6 +975,7 @@ namespace StarParse::detail::Parser {
 
         template for (constexpr auto m : members) {
             const size_t index = member_index_of<T>(m);
+            constexpr std::meta::info member_type = std::meta::remove_cv(std::meta::type_of(m));
             if constexpr (is_required(m)) {
                 if (fields_set[index] == 0) {
                     constexpr auto field_name = name_of(m);
@@ -983,8 +984,8 @@ namespace StarParse::detail::Parser {
                         .current_argument = std::optional{field_name},
                     });
                 }
-            } else if constexpr (is_array(m)) {
-                if (fields_set[index] < std::meta::tuple_size(m)) {
+            } else if constexpr (is_array(member_type)) {
+                if (fields_set[index] < std::meta::tuple_size(member_type)) {
                     constexpr auto field_name = name_of(m);
                     state.errors.push_back({
                         .kind = ErrorKind::MISSING_VALUE,
