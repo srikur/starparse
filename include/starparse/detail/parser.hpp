@@ -718,6 +718,7 @@ namespace StarParse::detail::Parser {
         static_assert(Assertions::check_group_name_collisions<T>(), "Group names cannot collide with field names");
         static_assert(Assertions::check_negated_name_collisions<T>(S), "When negated names are enabled, fields cannot overlap with negated names");
         static_assert(Assertions::check_string_length_annotations<T>(), "Length, MinLength, and MaxLength can only be placed on string fields convertible to std::string_view");
+        static_assert(Assertions::check_numeric_limit_bounds<T>(), "Min, Max, and Range must use values that fit within their type's bounds");
         // clang-format on
     }
 

@@ -527,4 +527,32 @@ namespace StarParse::detail::Assertions {
         }
         return true;
     }
+
+    template<typename T>
+    consteval bool check_numeric_limit_bounds() {
+        static constexpr auto members =
+            std::define_static_array(std::meta::nonstatic_data_members_of(^^T, std::meta::access_context::current()));
+        template for (constexpr auto member : members) {
+            using ValueType = [:std::meta::dealias(std::meta::remove_cv(std::meta::type_of(member))):];
+            template for (constexpr auto annotation_type : {^^Min, ^^Max}) {
+                if constexpr (constexpr auto annotation = specialization_of<annotation_type>(member)) {
+                    using A = [:std::meta::remove_cv(std::meta::type_of(*annotation)):];
+                    const auto min = std::meta::extract<A>(*annotation);
+                    if (min < std::numeric_limits<ValueType>::lowest() || min > std::numeric_limits<ValueType>::max()) {
+                        return false;
+                    }
+                }
+            }
+            if constexpr (constexpr auto annotation = specialization_of<^^Range>(member)) {
+                using A = [:std::meta::remove_cv(std::meta::type_of(*annotation)):];
+                const auto range = std::meta::extract<A>(*annotation);
+                // range min >= max already covered by Range constructor
+                if (range.min < std::numeric_limits<ValueType>::lowest() ||
+                    range.max > std::numeric_limits<ValueType>::max()) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
 }  // namespace StarParse::detail::Assertions
