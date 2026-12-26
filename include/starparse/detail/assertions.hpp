@@ -518,9 +518,9 @@ namespace StarParse::detail::Assertions {
         static constexpr auto members =
             std::define_static_array(std::meta::nonstatic_data_members_of(^^T, std::meta::access_context::current()));
         template for (constexpr auto m : members) {
-            if constexpr (specialization_of<^^MinLength>(m)) {
-                using V = [:std::meta::dealias(std::meta::remove_cvref(std::meta::type_of(m))):];
-                if constexpr (!std::convertible_to<V, std::string_view>) {
+            using V = [:std::meta::dealias(std::meta::remove_cvref(std::meta::type_of(m))):];
+            template for (constexpr auto spec : {^^MinLength, ^^MaxLength, ^^Length}) {
+                if constexpr (specialization_of<spec>(m) && !std::convertible_to<V, std::string_view>) {
                     return false;
                 }
             }
