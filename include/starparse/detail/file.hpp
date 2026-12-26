@@ -11,8 +11,8 @@
 #include <utility>
 #include <vector>
 
-#include "starparse/detail/errors.hpp"
-#include "utilities.hpp"
+#include <starparse/detail/errors.hpp>
+#include <starparse/detail/utilities.hpp>
 
 namespace StarParse::detail::File {
     using EnvMap = std::unordered_map<std::string, std::string>;

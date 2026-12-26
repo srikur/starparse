@@ -4,7 +4,9 @@
 #include <cmath>
 #include <concepts>
 #include <expected>
+#include <limits>
 #include <meta>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <type_traits>
