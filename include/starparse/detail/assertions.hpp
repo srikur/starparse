@@ -533,7 +533,7 @@ namespace StarParse::detail::Assertions {
         static constexpr auto members =
             std::define_static_array(std::meta::nonstatic_data_members_of(^^T, std::meta::access_context::current()));
         template for (constexpr auto member : members) {
-            using ValueType = [:std::meta::dealias(std::meta::remove_cv(std::meta::type_of(member))):];
+            using ValueType = [:unwrap_optional(std::meta::type_of(member)):];
             template for (constexpr auto annotation_type : {^^Min, ^^Max}) {
                 if constexpr (constexpr auto annotation = specialization_of<annotation_type>(member)) {
                     using A = [:std::meta::remove_cv(std::meta::type_of(*annotation)):];

@@ -215,6 +215,11 @@ namespace StarParse::detail::Utilities {
         return std::meta::template_arguments_of(std::meta::dealias(r))[0];
     }
 
+    consteval std::meta::info unwrap_optional(std::meta::info type) {
+        type = std::meta::dealias(std::meta::remove_cv(type));
+        return is_optional(type) ? std::meta::dealias(std::meta::remove_cv(value_type_of(type))) : type;
+    }
+
     consteval bool is_flag_type(std::meta::info r) {
         r = std::meta::dealias(std::meta::remove_cv(r));
         if (is_optional(r)) {
@@ -673,6 +678,12 @@ namespace StarParse::detail::Utilities {
             }
         }
         return true;
+    }
+
+    template<std::meta::info Mem, typename M>
+    bool validate(const std::optional<M>& value, const std::string_view input, const size_t index,
+                  std::vector<ParseError>& errors, const Settings& settings) {
+        return !value || validate<Mem>(*value, input, index, errors, settings);
     }
 
     template<std::meta::info Mem, typename M>
