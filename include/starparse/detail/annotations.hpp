@@ -174,8 +174,6 @@ namespace StarParse::inline annotations {
                 if (!std::isfinite(value))
                     throw std::invalid_argument("Specified minimum value must be finite");
             }
-            if (value < std::numeric_limits<T>::lowest() || value > std::numeric_limits<T>::max())
-                throw std::out_of_range("Specified value is not within the bounds of its integral type");
         }
     };
 
@@ -188,8 +186,6 @@ namespace StarParse::inline annotations {
                 if (!std::isfinite(value))
                     throw std::invalid_argument("Specified maximum value must be finite");
             }
-            if (value < std::numeric_limits<T>::lowest() || value > std::numeric_limits<T>::max())
-                throw std::out_of_range("Specified value is not within the bounds of its integral type");
         }
     };
 
@@ -204,11 +200,7 @@ namespace StarParse::inline annotations {
                     throw std::invalid_argument("Both minimum and maximum must be finite values");
             }
             if (max <= min)
-                throw std::invalid_argument("Minimum length must be strictly less than maximum length");
-            if (min < std::numeric_limits<T>::lowest() || min > std::numeric_limits<T>::max())
-                throw std::out_of_range("Specified minimum length is not within the bounds of its integral type");
-            if (max < std::numeric_limits<T>::lowest() || max > std::numeric_limits<T>::max())
-                throw std::out_of_range("Specified maximum length is not within the bounds of its integral type");
+                throw std::invalid_argument("Minimum value must be strictly less than maximum value; cannot be equal");
         }
     };
 
@@ -393,8 +385,6 @@ namespace StarParse::inline annotations {
         explicit consteval MinLength(const T length) : length_(length) {
             if (length <= 0)
                 throw std::out_of_range("Minimum length must be greater than zero");
-            if (length < std::numeric_limits<T>::lowest() || length > std::numeric_limits<T>::max())
-                throw std::out_of_range("Specified length must be within the bounds of its integral type");
         }
     };
 
@@ -405,8 +395,6 @@ namespace StarParse::inline annotations {
         explicit consteval MaxLength(const T length) : length_(length) {
             if (length <= 0)
                 throw std::out_of_range("Maximum length must be greater than zero");
-            if (length < std::numeric_limits<T>::lowest() || length > std::numeric_limits<T>::max())
-                throw std::out_of_range("Specified length is not within the bounds of its integral type");
         }
     };
 
@@ -416,14 +404,10 @@ namespace StarParse::inline annotations {
         T max_{};
 
         explicit consteval Length(const T min, const T max) : min_(min), max_(max) {
-            if (min <= 0 || max <= 0)
-                throw std::out_of_range("Min and Max lengths must both be greater than zero");
+            if (max <= 0)
+                throw std::out_of_range("Maximum length must be greater than zero");
             if (std::cmp_less(max, min) || min == max)
                 throw std::invalid_argument("Minimum length must be strictly less than maximum length");
-            if (min < std::numeric_limits<T>::lowest() || min > std::numeric_limits<T>::max())
-                throw std::out_of_range("Specified minimum length is not within the bounds of its integral type");
-            if (max < std::numeric_limits<T>::lowest() || max > std::numeric_limits<T>::max())
-                throw std::out_of_range("Specified maximum length is not within the bounds of its integral type");
         }
     };
 }  // namespace StarParse::inline annotations
