@@ -30,7 +30,7 @@ add_executable(starparse_tests
         test_kebab.cpp
         test_name.cpp
         test_parse.cpp
-        test_positional_named.cpp
+        test_positional.cpp
         test_prefill.cpp
         test_separator.cpp
         test_settings.cpp
