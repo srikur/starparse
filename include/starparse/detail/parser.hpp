@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bitset>
 #include <cctype>
 #include <format>
 #include <memory>
@@ -773,7 +774,13 @@ namespace StarParse::detail::Parser {
         std::array<size_t, members.size()> fields_set{};
         size_t next_positional{0uz};
         bool subcommand_entered{false};
-        size_t final_positional{static_cast<size_t>(get_positional_range<T>().second - 1)};
+        constexpr auto final_positional = static_cast<size_t>(get_positional_range<T>().second - 1);
+        std::bitset<members.size()> filled_positionals;
+        const auto fill_positional = [&](const size_t position) {
+            filled_positionals.set(position);
+            while (next_positional < filled_positionals.size() && filled_positionals[next_positional])
+                ++next_positional;
+        };
         auto& errors = state.errors;
         std::vector<std::string_view> candidates = viable_candidate_names<T>(settings);
 
@@ -799,9 +806,10 @@ namespace StarParse::detail::Parser {
             }
             // TODO: refactor/cleanup
             template for (constexpr auto m : members) {
-                using M = [:std::meta::type_of(m):];
+                using M = [:std::meta::dealias(std::meta::remove_cv(std::meta::type_of(m))):];
                 constexpr auto idx = member_index_of<T>(m);
                 constexpr auto pos = positional_index_of<T>(m);
+                constexpr bool fillable = pos.has_value() && !(is_container(^^M) && *pos == final_positional);
                 if constexpr (has_annotation<detail::Subcommand_>(m)) {
                     if (attrs.is_subcommand && !matched && does_match_name<m>(attrs.name, settings, false)) {
                         subcommand_entered = true;
@@ -819,11 +827,10 @@ namespace StarParse::detail::Parser {
                 } else {
                     if (attrs.is_positional) {
                         if constexpr (pos.has_value()) {
-                            using V = [:std::meta::remove_cv(std::meta::type_of(m)):];
-                            if (!matched &&
-                                (next_positional == *pos || (is_container(^^V) && *pos == final_positional))) {
+                            if (!matched && next_positional == *pos) {
                                 matched = true;
-                                next_positional++;
+                                if constexpr (fillable)
+                                    fill_positional(*pos);
                                 assign_from_string<m>(out.[:m:], attrs.name, attrs.argv_index, fields_set[idx], errors,
                                                                settings);
                             }
@@ -860,8 +867,8 @@ namespace StarParse::detail::Parser {
                                 } else {
                                     out.[:m:] = matches_non_negated_name<m>(attrs.name, settings);
                                 }
-                                if (pos)
-                                    next_positional++;
+                                if constexpr (fillable)
+                                    fill_positional(*pos);
                                 fields_set[idx] = 1;
                             } else {
                                 if (!attrs.has_value) {
@@ -870,8 +877,8 @@ namespace StarParse::detail::Parser {
                                             increment_count<m>(out.[:m:], attrs.name, attrs.argv_index, errors,
                                                                         settings);
                                             ++fields_set[idx];
-                                            if (pos)
-                                                next_positional++;
+                                            if constexpr (fillable)
+                                                fill_positional(*pos);
                                             continue;
                                         }
                                     }
@@ -883,8 +890,8 @@ namespace StarParse::detail::Parser {
                                 }
                                 assign_from_string<m>(out.[:m:], attrs.value, attrs.argv_index, fields_set[idx], errors,
                                                                settings);
-                                if (pos)
-                                    next_positional++;
+                                if constexpr (fillable)
+                                    fill_positional(*pos);
                             }
                         }
                     }
