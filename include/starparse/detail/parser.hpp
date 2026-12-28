@@ -775,6 +775,7 @@ namespace StarParse::detail::Parser {
         size_t next_positional{0uz};
         bool subcommand_entered{false};
         constexpr auto final_positional = static_cast<size_t>(get_positional_range<T>().second - 1);
+        // TODO: is it possible for `members` to have > SIZE_T_MAX fields?
         std::bitset<members.size()> filled_positionals;
         const auto fill_positional = [&](const size_t position) {
             filled_positionals.set(position);
@@ -857,7 +858,6 @@ namespace StarParse::detail::Parser {
                                         });
                                         continue;
                                     }
-                                default:
                                     break;
                             }
                             if constexpr (is_flag_type(^^M)) {

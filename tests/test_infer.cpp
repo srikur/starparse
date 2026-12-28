@@ -113,10 +113,10 @@ TEST_CASE("infer: disabled setting keeps abbreviations unknown") {
     REQUIRE_FALSE(args);
     REQUIRE(args.errors().size() == 1uz);
     CHECK(args.errors()[0].kind == ErrorKind::UNKNOWN_OPTION);
-    CHECK(args.error_message() == "Unknown option 'verb'");
+    CHECK(args.error_message() == "Unexpected argument 'verb'");
     const auto close = parse_from<Args, settings>({"--verbos", "in.txt"});
     REQUIRE_FALSE(close);
-    CHECK(close.error_message() == "Unknown option 'verbos'. Did you mean 'verbose'?");
+    CHECK(close.error_message() == "Unexpected argument 'verbos'. Did you mean 'verbose'?");
     const auto ambiguous = parse_from<Args, settings>({"--ver", "in.txt"});
     REQUIRE_FALSE(ambiguous);
     CHECK(ambiguous.errors()[0].kind == ErrorKind::UNKNOWN_OPTION);

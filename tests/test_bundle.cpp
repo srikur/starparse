@@ -132,13 +132,13 @@ TEST_CASE("bundle: trailing characters after an attached value are an error") {
 TEST_CASE("bundle: an unknown character rejects the whole bundle") {
     const auto args = parse_from<Jobs>({"-kxj4"});
     REQUIRE_FALSE(args);
-    CHECK(args.error_message() == "Unknown option 'kxj4'");
+    CHECK(args.error_message() == "Unexpected argument 'kxj4'");
 }
 
 TEST_CASE("bundle: double-dash tokens are never expanded as bundles") {
     const auto args = parse_from<Jobs>({"--kj4"});
     REQUIRE_FALSE(args);
-    CHECK(args.error_message() == "Unknown option 'kj4'");
+    CHECK(args.error_message() == "Unexpected argument 'kj4'");
 }
 
 TEST_CASE("bundle: attached string value") {
