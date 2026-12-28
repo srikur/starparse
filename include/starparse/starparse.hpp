@@ -18,7 +18,8 @@ namespace StarParse {
         if (argc > 1) {
             args.assign(argv + 1, argv + argc);
         }
-        return detail::Parser::parse<T, settings>(args, std::string_view{argv[0]}, std::move(initial));
+        const std::string_view program_name = argc > 0 ? std::string_view{argv[0]} : "";
+        return detail::Parser::parse<T, settings>(args, program_name, std::move(initial));
     }
 
     template<typename T, Settings settings = Settings{}>
@@ -27,7 +28,8 @@ namespace StarParse {
         if (argc > 1) {
             args.assign(argv + 1, argv + argc);
         }
-        auto result = detail::Parser::parse<T, settings>(args, std::string_view{argv[0]}, std::move(initial));
+        const std::string_view program_name = argc > 0 ? std::string_view{argv[0]} : "";
+        auto result = detail::Parser::parse<T, settings>(args, program_name, std::move(initial));
         if (!result.errors().empty()) {
             for (const auto& error : result.errors()) {
                 std::println(stderr, "Error: {}", error.to_string());
@@ -43,7 +45,8 @@ namespace StarParse {
         if (argc > 1) {
             args.assign(argv + 1, argv + argc);
         }
-        auto result = detail::Parser::parse<T, settings>(args, std::string_view{argv[0]}, std::move(initial));
+        const std::string_view program_name = argc > 0 ? std::string_view{argv[0]} : "";
+        auto result = detail::Parser::parse<T, settings>(args, program_name, std::move(initial));
         if (!result.errors().empty()) {
             throw std::invalid_argument(result.errors()[0].to_string());
         }
