@@ -345,6 +345,148 @@ namespace StarParse::detail::Utilities {
         throw std::invalid_argument("member not found");
     }
 
+    template<Numeric A, Numeric B>
+    constexpr bool numeric_less(const A a, const B b) {
+        if constexpr (std::is_integral_v<A> && std::is_integral_v<B>) {
+            return std::cmp_less(a, b);
+        } else {
+            return a < b;
+        }
+    }
+
+    template<std::meta::info Mem, typename M>
+    std::optional<ParseError> validate(const M& value, const std::string_view input, const size_t index,
+                                       const Settings& settings) {
+        constexpr auto validator_annotation = specialization_of<^^Validator>(Mem);
+        constexpr auto choice_annotation = specialization_of<^^Choices>(Mem);
+        constexpr auto min_annotation = specialization_of<^^Min>(Mem);
+        constexpr auto max_annotation = specialization_of<^^Max>(Mem);
+        constexpr auto range_annotation = specialization_of<^^Range>(Mem);
+        constexpr auto min_length_annotation = specialization_of<^^MinLength>(Mem);
+        constexpr auto max_length_annotation = specialization_of<^^MaxLength>(Mem);
+        constexpr auto range_length_annotation = specialization_of<^^Length>(Mem);
+
+        if constexpr (validator_annotation.has_value()) {
+            using V = [:std::meta::remove_cv(std::meta::type_of(*validator_annotation)):];
+            constexpr auto validator = std::meta::extract<V>(*validator_annotation);
+
+            static_assert(std::is_invocable_r_v<std::expected<void, std::string>, const V&, const M&>,
+                          "Validator must accept the parsed value type");
+
+            if (auto result = validator(value); !result) {
+                return ParseError{
+                    .kind = ErrorKind::VALIDATION_FAILED,
+                    .input_value = std::string{input},
+                    .detail =
+                        result.error().empty() ? std::string{"validator returned false"} : std::move(result.error()),
+                    .current_argument = name_of(Mem),
+                    .argv_index = index,
+                };
+            }
+        } else if constexpr (choice_annotation.has_value()) {
+            static constexpr auto choices = get_annotation_list_values<Mem, ^^Choices>();
+            if (!matches_choice<Mem>(value, settings.allow_case_insensitivity)) {
+                return ParseError{
+                    .kind = ErrorKind::INVALID_CHOICE,
+                    .input_value = std::string{input},
+                    .detail = std::format("{}", choices),
+                    .current_argument = name_of(Mem),
+                    .argv_index = index,
+                };
+            }
+        } else if constexpr (min_annotation.has_value()) {
+            using A = [:std::meta::remove_cv(std::meta::type_of(*min_annotation)):];
+            constexpr auto mn = std::meta::extract<A>(*min_annotation);
+
+            if (numeric_less(value, mn.value)) {
+                return ParseError{
+                    .kind = ErrorKind::OUT_OF_RANGE,
+                    .input_value = std::string{input},
+                    .detail = std::format("minimum is {}", mn.value),
+                    .current_argument = name_of(Mem),
+                    .argv_index = index,
+                };
+            }
+        } else if constexpr (max_annotation.has_value()) {
+            using A = [:std::meta::remove_cv(std::meta::type_of(*max_annotation)):];
+            constexpr auto mx = std::meta::extract<A>(*max_annotation);
+
+            if (numeric_less(mx.value, value)) {
+                return ParseError{
+                    .kind = ErrorKind::OUT_OF_RANGE,
+                    .input_value = std::string{input},
+                    .detail = std::format("maximum is {}", mx.value),
+                    .current_argument = name_of(Mem),
+                    .argv_index = index,
+                };
+            }
+        } else if constexpr (range_annotation.has_value()) {
+            using A = [:std::meta::remove_cv(std::meta::type_of(*range_annotation)):];
+            constexpr auto range = std::meta::extract<A>(*range_annotation);
+
+            if (numeric_less(value, range.min) || numeric_less(range.max, value)) {
+                return ParseError{
+                    .kind = ErrorKind::OUT_OF_RANGE,
+                    .input_value = std::string{input},
+                    .detail = std::format("allowed range is [{}, {}]", range.min, range.max),
+                    .current_argument = name_of(Mem),
+                    .argv_index = index,
+                };
+            }
+        } else if constexpr (min_length_annotation.has_value()) {
+            using A = [:std::meta::remove_cv(std::meta::type_of(*min_length_annotation)):];
+            constexpr MinLength mn = std::meta::extract<A>(*min_length_annotation);
+            const size_t value_length = std::string_view(value).size();
+
+            if (numeric_less(value_length, mn.length_)) {
+                return ParseError{
+                    .kind = ErrorKind::INVALID_STRING_LENGTH,
+                    .input_value = std::string{input},
+                    .detail = std::format("minimum string length is {}", mn.length_),
+                    .current_argument = name_of(Mem),
+                    .argv_index = index,
+                };
+            }
+        } else if constexpr (max_length_annotation.has_value()) {
+            using A = [:std::meta::remove_cv(std::meta::type_of(*max_length_annotation)):];
+            constexpr MaxLength mx = std::meta::extract<A>(*max_length_annotation);
+            const size_t value_length = std::string_view(value).size();
+
+            if (numeric_less(mx.length_, value_length)) {
+                return ParseError{
+                    .kind = ErrorKind::INVALID_STRING_LENGTH,
+                    .input_value = std::string{input},
+                    .detail = std::format("maximum string length is {}", mx.length_),
+                    .current_argument = name_of(Mem),
+                    .argv_index = index,
+                };
+            }
+        } else if constexpr (range_length_annotation.has_value()) {
+            using A = [:std::meta::remove_cv(std::meta::type_of(*range_length_annotation)):];
+            constexpr Length range = std::meta::extract<A>(*range_length_annotation);
+            const size_t value_length = std::string_view(value).size();
+
+            if (numeric_less(value_length, range.min_) || numeric_less(range.max_, value_length)) {
+                return ParseError{
+                    .kind = ErrorKind::INVALID_STRING_LENGTH,
+                    .input_value = std::string{input},
+                    .detail = std::format("string length must be within [{}, {}]", range.min_, range.max_),
+                    .current_argument = name_of(Mem),
+                    .argv_index = index,
+                };
+            }
+        }
+        return std::nullopt;
+    }
+
+    template<std::meta::info Mem, typename M>
+    std::optional<ParseError> validate(const std::optional<M>& value, const std::string_view input, const size_t index,
+                                       const Settings& settings) {
+        if (!value)
+            return std::nullopt;
+        return validate<Mem>(*value, input, index, settings);
+    }
+
     template<std::meta::info Mem, typename M>
     std::expected<M, ParseError> from_string(std::string_view s, const size_t index, const Settings& settings) {
         if constexpr (is_optional(^^M)) {
@@ -540,154 +682,6 @@ namespace StarParse::detail::Utilities {
         return names;
     }
 
-    template<Numeric A, Numeric B>
-    constexpr bool numeric_less(const A a, const B b) {
-        if constexpr (std::is_integral_v<A> && std::is_integral_v<B>) {
-            return std::cmp_less(a, b);
-        } else {
-            return a < b;
-        }
-    }
-
-    template<std::meta::info Mem, typename M>
-    bool validate(const M& value, const std::string_view input, const size_t index, std::vector<ParseError>& errors,
-                  const Settings& settings) {
-        constexpr auto validator_annotation = specialization_of<^^Validator>(Mem);
-        constexpr auto choice_annotation = specialization_of<^^Choices>(Mem);
-        constexpr auto min_annotation = specialization_of<^^Min>(Mem);
-        constexpr auto max_annotation = specialization_of<^^Max>(Mem);
-        constexpr auto range_annotation = specialization_of<^^Range>(Mem);
-        constexpr auto min_length_annotation = specialization_of<^^MinLength>(Mem);
-        constexpr auto max_length_annotation = specialization_of<^^MaxLength>(Mem);
-        constexpr auto range_length_annotation = specialization_of<^^Length>(Mem);
-
-        if constexpr (validator_annotation.has_value()) {
-            using V = [:std::meta::remove_cv(std::meta::type_of(*validator_annotation)):];
-            constexpr auto validator = std::meta::extract<V>(*validator_annotation);
-
-            static_assert(std::is_invocable_r_v<std::expected<void, std::string>, const V&, const M&>,
-                          "Validator must accept the parsed value type");
-
-            if (auto result = validator(value); !result) {
-                errors.push_back({
-                    .kind = ErrorKind::VALIDATION_FAILED,
-                    .input_value = std::string{input},
-                    .detail =
-                        result.error().empty() ? std::string{"validator returned false"} : std::move(result.error()),
-                    .current_argument = name_of(Mem),
-                    .argv_index = index,
-                });
-                return false;
-            }
-        } else if constexpr (choice_annotation.has_value()) {
-            static constexpr auto choices = get_annotation_list_values<Mem, ^^Choices>();
-            if (!matches_choice<Mem>(value, settings.allow_case_insensitivity)) {
-                errors.push_back({
-                    .kind = ErrorKind::INVALID_CHOICE,
-                    .input_value = std::string{input},
-                    .detail = std::format("{}", choices),
-                    .current_argument = name_of(Mem),
-                    .argv_index = index,
-                });
-                return false;
-            }
-        } else if constexpr (min_annotation.has_value()) {
-            using A = [:std::meta::remove_cv(std::meta::type_of(*min_annotation)):];
-            constexpr auto mn = std::meta::extract<A>(*min_annotation);
-
-            if (numeric_less(value, mn.value)) {
-                errors.push_back({
-                    .kind = ErrorKind::OUT_OF_RANGE,
-                    .input_value = std::string{input},
-                    .detail = std::format("minimum is {}", mn.value),
-                    .current_argument = name_of(Mem),
-                    .argv_index = index,
-                });
-                return false;
-            }
-        } else if constexpr (max_annotation.has_value()) {
-            using A = [:std::meta::remove_cv(std::meta::type_of(*max_annotation)):];
-            constexpr auto mx = std::meta::extract<A>(*max_annotation);
-
-            if (numeric_less(mx.value, value)) {
-                errors.push_back(ParseError{
-                    .kind = ErrorKind::OUT_OF_RANGE,
-                    .input_value = std::string{input},
-                    .detail = std::format("maximum is {}", mx.value),
-                    .current_argument = name_of(Mem),
-                    .argv_index = index,
-                });
-                return false;
-            }
-        } else if constexpr (range_annotation.has_value()) {
-            using A = [:std::meta::remove_cv(std::meta::type_of(*range_annotation)):];
-            constexpr auto range = std::meta::extract<A>(*range_annotation);
-
-            if (numeric_less(value, range.min) || numeric_less(range.max, value)) {
-                errors.push_back(ParseError{
-                    .kind = ErrorKind::OUT_OF_RANGE,
-                    .input_value = std::string{input},
-                    .detail = std::format("allowed range is [{}, {}]", range.min, range.max),
-                    .current_argument = name_of(Mem),
-                    .argv_index = index,
-                });
-                return false;
-            }
-        } else if constexpr (min_length_annotation.has_value()) {
-            using A = [:std::meta::remove_cv(std::meta::type_of(*min_length_annotation)):];
-            constexpr MinLength mn = std::meta::extract<A>(*min_length_annotation);
-            const size_t value_length = std::string_view(value).size();
-
-            if (numeric_less(value_length, mn.length_)) {
-                errors.push_back({
-                    .kind = ErrorKind::INVALID_STRING_LENGTH,
-                    .input_value = std::string{input},
-                    .detail = std::format("minimum string length is {}", mn.length_),
-                    .current_argument = name_of(Mem),
-                    .argv_index = index,
-                });
-                return false;
-            }
-        } else if constexpr (max_length_annotation.has_value()) {
-            using A = [:std::meta::remove_cv(std::meta::type_of(*max_length_annotation)):];
-            constexpr MaxLength mx = std::meta::extract<A>(*max_length_annotation);
-            const size_t value_length = std::string_view(value).size();
-
-            if (numeric_less(mx.length_, value_length)) {
-                errors.push_back({
-                    .kind = ErrorKind::INVALID_STRING_LENGTH,
-                    .input_value = std::string{input},
-                    .detail = std::format("maximum string length is {}", mx.length_),
-                    .current_argument = name_of(Mem),
-                    .argv_index = index,
-                });
-                return false;
-            }
-        } else if constexpr (range_length_annotation.has_value()) {
-            using A = [:std::meta::remove_cv(std::meta::type_of(*range_length_annotation)):];
-            constexpr Length range = std::meta::extract<A>(*range_length_annotation);
-            const size_t value_length = std::string_view(value).size();
-
-            if (numeric_less(value_length, range.min_) || numeric_less(range.max_, value_length)) {
-                errors.push_back(ParseError{
-                    .kind = ErrorKind::INVALID_STRING_LENGTH,
-                    .input_value = std::string{input},
-                    .detail = std::format("string length must be within [{}, {}]", range.min_, range.max_),
-                    .current_argument = name_of(Mem),
-                    .argv_index = index,
-                });
-                return false;
-            }
-        }
-        return true;
-    }
-
-    template<std::meta::info Mem, typename M>
-    bool validate(const std::optional<M>& value, const std::string_view input, const size_t index,
-                  std::vector<ParseError>& errors, const Settings& settings) {
-        return !value || validate<Mem>(*value, input, index, errors, settings);
-    }
-
     template<std::meta::info Mem, typename M>
     bool increment_count(M& field, const std::string_view name, const size_t index, std::vector<ParseError>& errors,
                          const Settings& settings) {
@@ -708,8 +702,10 @@ namespace StarParse::detail::Utilities {
                 return false;
             }
             const M value = field + M{1};
-            if (!validate<Mem>(value, name, index, errors, settings))
+            if (auto error = validate<Mem>(value, name, index, settings)) {
+                errors.push_back(*error);
                 return false;
+            }
             field = value;
         }
         return true;
@@ -751,13 +747,17 @@ namespace StarParse::detail::Utilities {
             for_each_value(s, separator, [&](auto piece) {
                 if constexpr (has_custom_parser) {
                     if (auto result = apply_custom_parser<Mem, E>(piece, index)) {
-                        if (validate<Mem>(*result, piece, index, errors, settings)) {
+                        if (auto error = validate<Mem>(*result, piece, index, settings)) {
+                            errors.push_back(*error);
+                        } else {
                             field.push_back(*result);
                         }
                     } else
                         errors.push_back(result.error());
                 } else if (auto result = from_string<Mem, E>(piece, index, settings)) {
-                    if (validate<Mem>(*result, piece, index, errors, settings)) {
+                    if (auto error = validate<Mem>(*result, piece, index, settings)) {
+                        errors.push_back(*error);
+                    } else {
                         field.push_back(*result);
                     }
                 } else
@@ -776,13 +776,17 @@ namespace StarParse::detail::Utilities {
                     });
                 } else if constexpr (has_custom_parser) {
                     if (auto result = apply_custom_parser<Mem, E>(piece, index)) {
-                        if (validate<Mem>(*result, piece, index, errors, settings)) {
+                        if (auto error = validate<Mem>(*result, piece, index, settings)) {
+                            errors.push_back(*error);
+                        } else {
                             field[count] = *result;
                         }
                     } else
                         errors.push_back(result.error());
                 } else if (auto result = from_string<Mem, E>(piece, index, settings)) {
-                    if (validate<Mem>(*result, piece, index, errors, settings)) {
+                    if (auto error = validate<Mem>(*result, piece, index, settings)) {
+                        errors.push_back(*error);
+                    } else {
                         field[count] = *result;
                     }
                 } else
@@ -791,7 +795,9 @@ namespace StarParse::detail::Utilities {
             });
         } else if constexpr (has_custom_parser) {
             if (auto result = apply_custom_parser<Mem, M>(s, index)) {
-                if (validate<Mem>(*result, s, index, errors, settings)) {
+                if (auto error = validate<Mem>(*result, s, index, settings)) {
+                    errors.push_back(*error);
+                } else {
                     field = *result;
                 }
             } else
@@ -799,7 +805,9 @@ namespace StarParse::detail::Utilities {
             count++;
         } else {
             if (auto result = from_string<Mem, M>(s, index, settings)) {
-                if (validate<Mem>(*result, s, index, errors, settings)) {
+                if (auto error = validate<Mem>(*result, s, index, settings)) {
+                    errors.push_back(*error);
+                } else {
                     field = *result;
                 }
             } else

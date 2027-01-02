@@ -37,7 +37,8 @@ TEST_CASE("entry points: parse() reports errors instead of throwing") {
 
 TEST_CASE("entry points: parse_or_throw() throws the first error as std::invalid_argument") {
     constexpr std::array bad{"program", "--nope", "--also-nope"};
-    CHECK_THROWS_WITH_AS(parse_or_throw<Args>(bad.size(), bad.data()), "Unexpected argument 'nope'", std::invalid_argument);
+    CHECK_THROWS_WITH_AS(parse_or_throw<Args>(bad.size(), bad.data()), "Unexpected argument 'nope'",
+                         std::invalid_argument);
 
     constexpr std::array good{"program", "-a", "7"};
     const auto args = parse_or_throw<Args>(good.size(), good.data());
