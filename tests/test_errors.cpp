@@ -16,7 +16,7 @@ TEST_CASE("errors: unknown option") {
     REQUIRE_FALSE(args);
     REQUIRE(args.errors().size() == 1uz);
     CHECK(args.errors()[0].kind == ErrorKind::UNKNOWN_OPTION);
-    CHECK(args.error_message() == "Unknown option 'nope'");
+    CHECK(args.error_message() == "Unexpected argument 'nope'");
 }
 
 TEST_CASE("errors: option without value") {

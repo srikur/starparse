@@ -40,7 +40,7 @@ namespace StarParse {
             const std::string_view option = current_argument.value_or("");
             switch (kind) {
                 case ErrorKind::UNKNOWN_OPTION:
-                    return std::format("Unknown option '{}'{}", input_value, detail);
+                    return std::format("Unexpected argument '{}'{}", input_value, detail);
                 case ErrorKind::MISSING_VALUE:
                     return std::format("Missing value for argument '{}'", option);
                 case ErrorKind::INVALID_VALUE:
@@ -54,7 +54,7 @@ namespace StarParse {
                 case ErrorKind::EXCEPTION:
                     return std::format("Exception thrown while validating input '{}': {}", input_value, detail);
                 case ErrorKind::OUT_OF_RANGE:
-                    return std::format("Value {} is out of range for argument '{}'; {}", input_value, option, detail);
+                    return std::format("Value {} is out of range for argument '{}'{}", input_value, option, detail);
                 case ErrorKind::INVALID_CHOICE:
                     return std::format("Invalid choice '{}' for argument '{}'; allowed choices are {}", input_value,
                                        option, detail);

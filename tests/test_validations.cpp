@@ -96,6 +96,6 @@ TEST_CASE("validation: Range rejects values outside the bounds") {
     SUBCASE("value that does not fit the field type at all") {
         const auto args = parse_from<Args>({"--range2=70000"});
         REQUIRE_FALSE(args);
-        CHECK(args.errors()[0].kind == ErrorKind::INVALID_VALUE);
+        CHECK(args.errors()[0].kind == ErrorKind::OUT_OF_RANGE);
     }
 }
