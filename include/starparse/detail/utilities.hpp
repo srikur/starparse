@@ -356,7 +356,7 @@ namespace StarParse::detail::Utilities {
 
     template<std::meta::info Mem, typename M>
     std::optional<ParseError> validate(const M& value, const std::string_view input, const size_t index,
-                                       const Settings& settings) {
+                                       const Settings& settings, const std::optional<std::errc> err = std::nullopt) {
         constexpr auto validator_annotation = specialization_of<^^Validator>(Mem);
         constexpr auto choice_annotation = specialization_of<^^Choices>(Mem);
         constexpr auto min_annotation = specialization_of<^^Min>(Mem);
@@ -398,11 +398,11 @@ namespace StarParse::detail::Utilities {
             using A = [:std::meta::remove_cv(std::meta::type_of(*min_annotation)):];
             constexpr auto mn = std::meta::extract<A>(*min_annotation);
 
-            if (numeric_less(value, mn.value)) {
+            if (numeric_less(value, mn.value) || (err && *err == std::errc::result_out_of_range)) {
                 return ParseError{
                     .kind = ErrorKind::OUT_OF_RANGE,
                     .input_value = std::string{input},
-                    .detail = std::format("minimum is {}", mn.value),
+                    .detail = std::format("; minimum is {}", mn.value),
                     .current_argument = name_of(Mem),
                     .argv_index = index,
                 };
@@ -411,11 +411,11 @@ namespace StarParse::detail::Utilities {
             using A = [:std::meta::remove_cv(std::meta::type_of(*max_annotation)):];
             constexpr auto mx = std::meta::extract<A>(*max_annotation);
 
-            if (numeric_less(mx.value, value)) {
+            if (numeric_less(mx.value, value) || (err && *err == std::errc::result_out_of_range)) {
                 return ParseError{
                     .kind = ErrorKind::OUT_OF_RANGE,
                     .input_value = std::string{input},
-                    .detail = std::format("maximum is {}", mx.value),
+                    .detail = std::format("; maximum is {}", mx.value),
                     .current_argument = name_of(Mem),
                     .argv_index = index,
                 };
@@ -424,11 +424,12 @@ namespace StarParse::detail::Utilities {
             using A = [:std::meta::remove_cv(std::meta::type_of(*range_annotation)):];
             constexpr auto range = std::meta::extract<A>(*range_annotation);
 
-            if (numeric_less(value, range.min) || numeric_less(range.max, value)) {
+            if (numeric_less(value, range.min) || numeric_less(range.max, value) ||
+                (err && *err == std::errc::result_out_of_range)) {
                 return ParseError{
                     .kind = ErrorKind::OUT_OF_RANGE,
                     .input_value = std::string{input},
-                    .detail = std::format("allowed range is [{}, {}]", range.min, range.max),
+                    .detail = std::format("; allowed range is [{}, {}]", range.min, range.max),
                     .current_argument = name_of(Mem),
                     .argv_index = index,
                 };
@@ -481,10 +482,10 @@ namespace StarParse::detail::Utilities {
 
     template<std::meta::info Mem, typename M>
     std::optional<ParseError> validate(const std::optional<M>& value, const std::string_view input, const size_t index,
-                                       const Settings& settings) {
+                                       const Settings& settings, const std::optional<std::errc> err = std::nullopt) {
         if (!value)
             return std::nullopt;
-        return validate<Mem>(*value, input, index, settings);
+        return validate<Mem>(*value, input, index, settings, err);
     }
 
     template<std::meta::info Mem, typename M>
@@ -508,12 +509,16 @@ namespace StarParse::detail::Utilities {
             M v{};
             auto [pointer, error_code] = std::from_chars(s.data(), s.data() + s.size(), v);
             if (error_code != std::errc{} || pointer != s.data() + s.size()) {
-                return std::unexpected(ParseError{
-                    .kind = ErrorKind::INVALID_VALUE,
-                    .input_value = std::string{s},
-                    .current_argument = name_of(Mem),
-                    .argv_index = index,
-                });
+                if (auto parse_error = validate<Mem>(v, s, index, settings, error_code)) {
+                    return std::unexpected{*parse_error};
+                } else {
+                    return std::unexpected(ParseError{
+                        .kind = ErrorKind::INVALID_VALUE,
+                        .input_value = std::string{s},
+                        .current_argument = name_of(Mem),
+                        .argv_index = index,
+                    });
+                }
             }
             return v;
         } else if constexpr (std::is_enum_v<M>) {
@@ -695,7 +700,7 @@ namespace StarParse::detail::Utilities {
                 errors.push_back(ParseError{
                     .kind = ErrorKind::OUT_OF_RANGE,
                     .input_value = std::string{name},
-                    .detail = "count would overflow",
+                    .detail = "; count would overflow",
                     .current_argument = name_of(Mem),
                     .argv_index = index,
                 });
