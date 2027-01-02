@@ -91,8 +91,7 @@ namespace StarParse::detail::Utilities {
 
     template<typename T>
     consteval bool is_named_option(const std::meta::info m) {
-        return !has_annotation<detail::Subcommand_>(m) &&
-               (extraction_of<Opt>(m).has_value() || is_bare<T>());
+        return !has_annotation<detail::Subcommand_>(m) && (extraction_of<Opt>(m).has_value() || is_bare<T>());
     }
 
     consteval bool is_hidden(const std::meta::info m) {
