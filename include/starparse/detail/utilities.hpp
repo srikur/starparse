@@ -509,7 +509,22 @@ namespace StarParse::detail::Utilities {
         } else if constexpr (std::constructible_from<M, std::string_view>) {
             return M{s};
         } else if constexpr (is_char_v<M>) {
-            return s.empty() ? M{0} : M{s[0]};
+            if (s.empty())
+                return std::unexpected(ParseError{
+                    .kind = ErrorKind::MISSING_VALUE,
+                    .current_argument = name_of(Mem),
+                });
+            else if (settings.char_handling_policy == CharHandlingPolicy::REPORT_ERROR && s.length() > 1) {
+                return std::unexpected(ParseError{
+                    .kind = ErrorKind::INVALID_STRING_LENGTH,
+                    .input_value = std::string{s},
+                    .detail = "char values must have length one",
+                    .current_argument = name_of(Mem),
+                    .argv_index = index,
+                });
+            } else {
+                return M{s[0]};
+            }
         } else if constexpr (std::is_arithmetic_v<M>) {
             M v{};
             auto [pointer, error_code] = std::from_chars(s.data(), s.data() + s.size(), v);
