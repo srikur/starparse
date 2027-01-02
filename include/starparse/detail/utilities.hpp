@@ -84,9 +84,15 @@ namespace StarParse::detail::Utilities {
     }
 
     template<typename T>
-    consteval bool is_named_option(const std::meta::info m) {
+    consteval bool is_named_argument(const std::meta::info m) {
         return !has_annotation<detail::Subcommand_>(m) &&
                (extraction_of<Opt>(m).has_value() || extraction_of<Positional>(m).has_value() || is_bare<T>());
+    }
+
+    template<typename T>
+    consteval bool is_named_option(const std::meta::info m) {
+        return !has_annotation<detail::Subcommand_>(m) &&
+               (extraction_of<Opt>(m).has_value() || is_bare<T>());
     }
 
     consteval bool is_hidden(const std::meta::info m) {
@@ -193,7 +199,7 @@ namespace StarParse::detail::Utilities {
         static constexpr auto members =
             std::define_static_array(std::meta::nonstatic_data_members_of(^^T, std::meta::access_context::current()));
         template for (constexpr auto member : members) {
-            if constexpr (is_named_option<T>(member)) {
+            if constexpr (is_named_argument<T>(member)) {
                 constexpr auto canonical = name_of(member);
                 if (canonical.size() == 1 &&
                     (name == canonical || (allow_case_insensitivity && iequals(name, canonical))))
@@ -587,7 +593,7 @@ namespace StarParse::detail::Utilities {
         bool takes{false};
         template for (constexpr auto m : members) {
             using M = [:std::meta::type_of(m):];
-            constexpr bool named = is_named_option<T>(m);
+            constexpr bool named = is_named_argument<T>(m);
             if (named && does_match_name<m>(name, settings, is_short))
                 takes = !is_flag_type(^^M);
         }
@@ -601,7 +607,7 @@ namespace StarParse::detail::Utilities {
         static constexpr auto members =
             std::define_static_array(std::meta::nonstatic_data_members_of(^^T, std::meta::access_context::current()));
         template for (constexpr auto m : members) {
-            if constexpr (is_named_option<T>(m) && is_count_type(std::meta::type_of(m))) {
+            if constexpr (is_named_argument<T>(m) && is_count_type(std::meta::type_of(m))) {
                 if (does_match_name<m>(name, settings, is_short))
                     return true;
             }
@@ -897,7 +903,7 @@ namespace StarParse::detail::Utilities {
         auto n{1uz};
         template for (constexpr auto m : members) {
             using M = [:std::meta::remove_cv(std::meta::type_of(m)):];
-            if constexpr (is_named_option<T>(m) && is_container(^^M)) {
+            if constexpr (is_named_argument<T>(m) && is_container(^^M)) {
                 if (does_match_name<m>(name, settings, is_short)) {
                     if constexpr (is_array(^^M))
                         n = std::tuple_size_v<M>;

@@ -103,7 +103,7 @@ namespace StarParse::detail::Parser {
             std::define_static_array(std::meta::nonstatic_data_members_of(^^T, std::meta::access_context::current()));
         bool found{false};
         template for (constexpr auto m : members) {
-            constexpr bool named = is_named_option<T>(m);
+            constexpr bool named = is_named_argument<T>(m);
             if (named && does_match_name<m>(name, settings)) {
                 found = true;
             }
@@ -165,7 +165,7 @@ namespace StarParse::detail::Parser {
             std::define_static_array(std::meta::nonstatic_data_members_of(^^T, std::meta::access_context::current()));
         std::vector<std::string_view> matches;
         template for (constexpr auto m : members) {
-            if constexpr (is_named_option<T>(m)) {
+            if constexpr (is_named_argument<T>(m)) {
                 if (const auto spelling = spelling_with_prefix<m>(prefix, settings, false))
                     matches.push_back(*spelling);
             }
@@ -222,7 +222,7 @@ namespace StarParse::detail::Parser {
             std::define_static_array(std::meta::nonstatic_data_members_of(^^T, std::meta::access_context::current()));
         template for (constexpr auto m : members) {
             using M = [:std::meta::type_of(m):];
-            if constexpr (is_flag_type(^^M) && is_named_option<T>(m)) {
+            if constexpr (is_flag_type(^^M) && is_named_argument<T>(m)) {
                 if (does_match_name<m>(std::string_view{&c, 1}, settings)) {
                     return true;
                 }
@@ -327,7 +327,7 @@ namespace StarParse::detail::Parser {
                     if constexpr (position.has_value()) {
                         arguments.push_back({*position, name, description, required});
                     }
-                    if constexpr (is_named_option<T>(m)) {
+                    if constexpr (is_named_argument<T>(m)) {
                         std::string invocation{"    "};
                         if constexpr (opt.has_value()) {
                             if constexpr (opt->short_name != 0) {
@@ -838,7 +838,7 @@ namespace StarParse::detail::Parser {
                         }
                     } else if (attrs.dashed || attrs.double_dashed) {
                         constexpr auto opt = extraction_of<Opt>(m);
-                        constexpr bool named = is_named_option<T>(m);
+                        constexpr bool named = is_named_argument<T>(m);
                         const bool matching_string = named && does_match_name<m>(attrs.name, settings);
                         if (!matched && matching_string) {
                             matched = true;

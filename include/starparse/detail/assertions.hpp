@@ -132,7 +132,7 @@ namespace StarParse::detail::Assertions {
     template<typename T>
     consteval bool no_annotations_on_ignored_fields() {
         for (const auto member : std::meta::nonstatic_data_members_of(^^T, std::meta::access_context::current())) {
-            if (!is_named_option<T>(member) && !has_annotation<detail::Subcommand_>(member) &&
+            if (!is_named_argument<T>(member) && !has_annotation<detail::Subcommand_>(member) &&
                 has_parser_annotations(member))
                 return false;
         }
@@ -259,7 +259,7 @@ namespace StarParse::detail::Assertions {
         std::vector<Name> names;
         const auto members = std::meta::nonstatic_data_members_of(^^T, std::meta::access_context::current());
         for (const auto m : members) {
-            if (is_named_option<T>(m))
+            if (is_named_argument<T>(m))
                 append_names(names, m);
         }
         return unique_names(names, true);
@@ -291,7 +291,7 @@ namespace StarParse::detail::Assertions {
     consteval bool check_enum_alias_collisions() {
         const auto members = std::meta::nonstatic_data_members_of(^^T, std::meta::access_context::current());
         for (const auto m : members) {
-            if (!is_named_option<T>(m))
+            if (!is_named_argument<T>(m))
                 continue;
             const auto type = parsed_value_type(m);
             if (!std::meta::is_enum_type(type))
